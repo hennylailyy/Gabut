@@ -5,730 +5,536 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <title>Catatan</title>
   <style>
-    :root {
-      --bg:#000; --ed:#141414; --card:#1C1C1C; --act:#262626;
-      --fab:#2C2C2C; --menu:#252525; --mod:#1F1F1F;
-      --txt:#FFF; --sub:#8E8E93; --ph:#636366;
-      --blue:#3B82F6; --red:#EF4444; --bdr:#2C2C2E;
-      --fnt:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-    }
-    * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent }
-    html, body { height:100%; width:100%; background:var(--bg); color:var(--txt); font-family:var(--fnt); overflow:hidden; -webkit-font-smoothing:antialiased }
-    .app { position:fixed; top:0; left:50%; transform:translateX(-50%); width:100%; max-width:640px; height:100dvh; background:var(--bg); overflow:hidden }
-    .view { position:absolute; inset:0; display:flex; flex-direction:column; background:var(--bg); transition:transform .2s cubic-bezier(.25,.8,.25,1),opacity .2s }
-    .view.hidden { opacity:0; pointer-events:none; transform:translateX(24px) }
-    #homeView.hidden { transform:translateX(-16px) }
-    #editorView { background:var(--ed) }
-
-    /* Header & Search */
-    .h-head { padding:28px 20px 14px; flex-shrink:0 }
-    .title-btn { display:inline-flex; align-items:center; gap:10px; background:none; border:none; color:var(--txt); font:700 32px/1.2 var(--fnt); letter-spacing:-.5px; cursor:pointer; padding:4px 0; margin-bottom:18px }
-    .title-btn svg { width:14px; height:14px; fill:var(--sub); transition:transform .2s; margin-top:4px }
-    .title-btn.open svg { transform:rotate(180deg) }
-    .srch-box { position:relative; display:flex; align-items:center; background:var(--card); border-radius:14px; padding:0 14px; height:44px }
-    .srch-box svg { width:18px; height:18px; stroke:var(--sub); flex-shrink:0; margin-right:10px }
-    .srch-in { width:100%; background:none; border:none; outline:none; color:var(--txt); font:16px var(--fnt) }
-    .srch-in::placeholder { color:var(--sub) }
-    .clr-btn { background:#3A3A3C; border:none; color:var(--txt); width:20px; height:20px; border-radius:50%; font-size:12px; display:none; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0 }
-    .clr-btn.vis { display:flex }
-
-    /* Notes List & Selection */
-    .n-list { flex:1; overflow-y:auto; padding:8px 20px 100px; display:flex; flex-direction:column; gap:12px }
-    .n-list::-webkit-scrollbar { width:4px }
-    .n-list::-webkit-scrollbar-thumb { background:var(--bdr); border-radius:4px }
-    .n-card { background:var(--card); border-radius:18px; padding:18px 20px; cursor:pointer; transition:background .15s,transform .1s,border-color .15s; user-select:none; display:flex; align-items:center; justify-content:space-between; gap:14px; border:1.5px solid transparent }
-    .n-card:active { background:var(--act); transform:scale(.99) }
-    .n-card.sel { background:#1D2533; border-color:var(--blue) }
-    .n-body { flex:1; min-width:0 }
-    .n-chk { width:22px; height:22px; border-radius:50%; border:2px solid var(--sub); display:none; align-items:center; justify-content:center; flex-shrink:0; transition:.15s }
-    .sel-mode .n-chk { display:flex }
-    .n-card.sel .n-chk { background:var(--blue); border-color:var(--blue) }
-    .n-chk svg { width:13px; height:13px; stroke:#FFF; stroke-width:2.8; fill:none; opacity:0 }
-    .n-card.sel .n-chk svg { opacity:1 }
-
-    .sel-head { display:none; align-items:center; justify-content:space-between; margin-bottom:18px; min-height:46px }
-    .sel-mode .title-btn { display:none }
-    .sel-mode .sel-head { display:flex }
-    .sel-l { display:flex; align-items:center; gap:10px }
-    .sel-cnt { font:700 20px var(--fnt) }
-    .sel-all { background:none; border:none; color:var(--blue); font:600 15px var(--fnt); cursor:pointer; padding:6px 10px; border-radius:10px }
-    .sel-all:active { background:rgba(59,130,246,.14) }
-    .sel-bar { position:absolute; inset:auto 0 0; background:#161618; border-top:1px solid var(--bdr); padding:12px 20px 20px; display:none; align-items:center; gap:12px; z-index:20 }
-    .sel-mode .sel-bar { display:flex }
-    .sel-mode .fab { display:none }
-    .blk-btn { flex:1; display:flex; flex-direction:column; align-items:center; gap:5px; background:var(--card); border:1px solid var(--bdr); border-radius:14px; padding:10px 12px; color:var(--txt); font:600 13px var(--fnt); cursor:pointer; transition:.15s }
-    .blk-btn:active:not(:disabled) { background:var(--act) }
-    .blk-btn:disabled { opacity:.35; cursor:default }
-    .blk-btn.dng { color:var(--red) }
-    .blk-btn svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
-
-    .n-tit { font:600 17px var(--fnt); margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-    .n-meta { font:14px/1.4 var(--fnt); color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-    .empty { text-align:center; color:var(--sub); margin-top:80px; font:15px/1.6 var(--fnt); white-space:pre-line }
-    .fab { position:absolute; right:24px; bottom:28px; width:60px; height:60px; border-radius:50%; background:var(--fab); border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 6px 20px rgba(0,0,0,.65); transition:.15s; z-index:10 }
-    .fab:active { transform:scale(.92); background:#3A3A3A }
-    .fab svg { width:28px; height:28px; stroke:var(--blue); stroke-width:2.2 }
-
-    /* Editor */
-    .e-head { display:flex; align-items:center; justify-content:space-between; padding:14px 12px 14px 10px; flex-shrink:0 }
-    .e-l, .e-act { display:flex; align-items:center; gap:6px }
-    .e-htit { font:600 19px var(--fnt); color:#D1D1D6 }
-    .ico-btn { width:42px; height:42px; border-radius:50%; background:none; border:none; color:#D1D1D6; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:.15s }
-    .ico-btn:active:not(:disabled) { background:rgba(255,255,255,.1) }
-    .ico-btn:disabled { opacity:.32; cursor:default }
-    .ico-btn svg { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round }
-    .e-scroll { flex:1; overflow-y:auto; padding:12px 22px 24vh; display:flex; flex-direction:column; overscroll-behavior:contain }
-    .t-in { width:100%; background:none; border:none; outline:none; color:var(--txt); font:700 26px/1.3 var(--fnt); margin-bottom:14px; resize:none; overflow:hidden; flex-shrink:0 }
-    .c-in { width:100%; flex:1; min-height:260px; background:none; border:none; outline:none; color:#E5E5EA; font:400 17px/1.65 var(--fnt); resize:none }
-    .t-in::placeholder, .c-in::placeholder { color:var(--ph) }
-
-    /* Popovers, Modals & Toast */
-    .bdrop { position:fixed; inset:0; z-index:40; display:none }
-    .bdrop.open { display:block }
-    .menu { position:absolute; background:var(--menu); border:1px solid var(--bdr); border-radius:16px; padding:6px; min-width:210px; box-shadow:0 12px 32px rgba(0,0,0,.75); z-index:50; display:none; flex-direction:column }
-    .menu.open { display:flex; animation:pop .14s ease-out }
-    #sortMenu { top:76px; left:20px }
-    #editorMoreMenu { top:58px; right:16px }
-    @keyframes pop { from { opacity:0; transform:scale(.95) translateY(-4px) } to { opacity:1; transform:scale(1) translateY(0) } }
-    .m-item { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; padding:12px 14px; background:none; border:none; border-radius:10px; color:var(--txt); font:15px var(--fnt); text-align:left; cursor:pointer }
-    .m-item:active { background:rgba(255,255,255,.08) }
-    .m-item.dng { color:var(--red) }
-
-    .mod-ov { position:fixed; inset:0; background:rgba(0,0,0,.72); display:none; align-items:center; justify-content:center; padding:24px; z-index:60 }
-    .mod-ov.open { display:flex }
-    .mod-card { width:100%; max-width:340px; background:var(--mod); border:1px solid var(--bdr); border-radius:20px; padding:22px; box-shadow:0 16px 40px rgba(0,0,0,.85) }
-    .mod-tit { font:600 18px var(--fnt); margin-bottom:10px }
-    .mod-body { font:14px/1.55 var(--fnt); color:#B0B0B5; margin-bottom:20px }
-    .i-row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--bdr); font-size:13px }
-    .i-row:last-child { border:none }
-    .i-lbl { color:var(--sub) }
-    .i-val { color:var(--txt); font-weight:500 }
-    .mod-act { display:flex; justify-content:flex-end; gap:10px }
-    .m-btn { padding:10px 18px; border-radius:12px; border:none; font:600 14px var(--fnt); cursor:pointer }
-    .m-btn.sec { background:var(--bdr); color:var(--txt) }
-    .m-btn.dng { background:var(--red); color:#FFF }
-    .m-btn.pri { background:var(--blue); color:#FFF }
-
-    .toast { position:fixed; bottom:32px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--bdr); color:var(--txt); padding:10px 18px; border-radius:999px; font-size:14px; box-shadow:0 8px 24px rgba(0,0,0,.7); opacity:0; pointer-events:none; transition:.2s; z-index:80; white-space:nowrap }
-    .toast.show { opacity:1; transform:translateX(-50%) translateY(0) }
+    :root{--bg:#000;--ed:#141414;--c:#1C1C1C;--a:#262626;--m:#252525;--md:#1F1F1F;--t:#FFF;--s:#8E8E93;--p:#636366;--bl:#3B82F6;--rd:#EF4444;--bd:#2C2C2E;--f:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html,body{height:100%;width:100%;background:var(--bg);color:var(--t);font-family:var(--f);overflow:hidden;-webkit-font-smoothing:antialiased}
+    .app{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:640px;height:100dvh;background:var(--bg);overflow:hidden}
+    .v{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);transition:transform .2s cubic-bezier(.25,.8,.25,1),opacity .2s}
+    .v.hide{opacity:0;pointer-events:none;transform:translateX(24px)}
+    #hv.hide{transform:translateX(-16px)}
+    #ev{background:var(--ed)}
+    .hh{padding:28px 20px 14px;flex-shrink:0}
+    .tb{display:inline-flex;align-items:center;gap:10px;background:none;border:none;color:var(--t);font:700 32px/1.2 var(--f);letter-spacing:-.5px;cursor:pointer;padding:4px 0;margin-bottom:18px}
+    .tb svg{width:14px;height:14px;fill:var(--s);transition:transform .2s;margin-top:4px}
+    .tb.open svg{transform:rotate(180deg)}
+    .sb{display:flex;align-items:center;background:var(--c);border-radius:14px;padding:0 14px;height:44px}
+    .sb svg{width:18px;height:18px;stroke:var(--s);flex-shrink:0;margin-right:10px}
+    .si{width:100%;background:none;border:none;outline:none;color:var(--t);font:16px var(--f)}
+    .si::placeholder{color:var(--s)}
+    .cb{background:#3A3A3C;border:none;color:var(--t);width:20px;height:20px;border-radius:50%;font-size:12px;display:none;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+    .cb.vis{display:flex}
+    .nl{flex:1;overflow-y:auto;padding:8px 20px 100px;display:flex;flex-direction:column;gap:12px;contain:content}
+    .nl::-webkit-scrollbar{width:4px}
+    .nl::-webkit-scrollbar-thumb{background:var(--bd);border-radius:4px}
+    .nc{background:var(--c);border-radius:18px;padding:18px 20px;cursor:pointer;transition:background .15s,transform .1s,border-color .15s;user-select:none;display:flex;align-items:center;justify-content:space-between;gap:14px;border:1.5px solid transparent}
+    .nc:active{background:var(--a);transform:scale(.99)}
+    .nc.sel{background:#1D2533;border-color:var(--bl)}
+    .nb{flex:1;min-width:0}
+    .nk{width:22px;height:22px;border-radius:50%;border:2px solid var(--s);display:none;align-items:center;justify-content:center;flex-shrink:0}
+    .sm .nk{display:flex}
+    .nc.sel .nk{background:var(--bl);border-color:var(--bl)}
+    .nk svg{width:13px;height:13px;stroke:#FFF;stroke-width:2.8;fill:none;opacity:0}
+    .nc.sel .nk svg{opacity:1}
+    .sh{display:none;align-items:center;justify-content:space-between;margin-bottom:18px;min-height:46px}
+    .sm .tb{display:none}
+    .sm .sh{display:flex}
+    .sl{display:flex;align-items:center;gap:10px}
+    .sc{font:700 20px var(--f)}
+    .sa{background:none;border:none;color:var(--bl);font:600 15px var(--f);cursor:pointer;padding:6px 10px;border-radius:10px}
+    .sa:active{background:rgba(59,130,246,.14)}
+    .sbar{position:absolute;inset:auto 0 0;background:#161618;border-top:1px solid var(--bd);padding:12px 20px 20px;display:none;align-items:center;gap:12px;z-index:20}
+    .sm .sbar{display:flex}
+    .sm .fab{display:none}
+    .bb{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;background:var(--c);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;color:var(--t);font:600 13px var(--f);cursor:pointer}
+    .bb:active:not(:disabled){background:var(--a)}
+    .bb:disabled{opacity:.35;cursor:default}
+    .bb.dng{color:var(--rd)}
+    .bb svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .nt{font:600 17px var(--f);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .nm{font:14px/1.4 var(--f);color:var(--s);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .emp{text-align:center;color:var(--s);margin-top:80px;font:15px/1.6 var(--f);white-space:pre-line}
+    .fab{position:absolute;right:24px;bottom:28px;width:60px;height:60px;border-radius:50%;background:#2C2C2C;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.65);transition:.15s;z-index:10}
+    .fab:active{transform:scale(.92);background:#3A3A3A}
+    .fab svg{width:28px;height:28px;stroke:var(--bl);stroke-width:2.2}
+    .eh{display:flex;align-items:center;justify-content:space-between;padding:14px 12px 14px 10px;flex-shrink:0}
+    .el,.ea{display:flex;align-items:center;gap:6px}
+    .eht{font:600 19px var(--f);color:#D1D1D6}
+    .ib{width:42px;height:42px;border-radius:50%;background:none;border:none;color:#D1D1D6;display:flex;align-items:center;justify-content:center;cursor:pointer}
+    .ib:active:not(:disabled){background:rgba(255,255,255,.1)}
+    .ib:disabled{opacity:.32;cursor:default}
+    .ib svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    .es{flex:1;overflow-y:auto;padding:12px 22px 24vh;display:flex;flex-direction:column;overscroll-behavior:contain}
+    .ti{width:100%;background:none;border:none;outline:none;color:var(--t);font:700 26px/1.3 var(--f);margin-bottom:14px;resize:none;overflow:hidden;flex-shrink:0}
+    .ci{width:100%;flex:1;min-height:260px;background:none;border:none;outline:none;color:#E5E5EA;font:400 17px/1.65 var(--f);resize:none}
+    .ti::placeholder,.ci::placeholder{color:var(--p)}
+    .bd{position:fixed;inset:0;z-index:40;display:none}
+    .bd.open{display:block}
+    .mn{position:absolute;background:var(--m);border:1px solid var(--bd);border-radius:16px;padding:6px;min-width:210px;box-shadow:0 12px 32px rgba(0,0,0,.75);z-index:50;display:none;flex-direction:column}
+    .mn.open{display:flex;animation:pop .14s ease-out}
+    #smn{top:76px;left:20px}
+    #emn{top:58px;right:16px}
+    @keyframes pop{from{opacity:0;transform:scale(.95) translateY(-4px)}to{opacity:1;transform:scale(1) translateY(0)}}
+    .mi{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;background:none;border:none;border-radius:10px;color:var(--t);font:15px var(--f);text-align:left;cursor:pointer}
+    .mi:active{background:rgba(255,255,255,.08)}
+    .mi.dng{color:var(--rd)}
+    .mo{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:24px;z-index:60}
+    .mo.open{display:flex}
+    .mc{width:100%;max-width:340px;background:var(--md);border:1px solid var(--bd);border-radius:20px;padding:22px;box-shadow:0 16px 40px rgba(0,0,0,.85)}
+    .mt{font:600 18px var(--f);margin-bottom:10px}
+    .mb{font:14px/1.55 var(--f);color:#B0B0B5;margin-bottom:20px}
+    .ir{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bd);font-size:13px}
+    .ir:last-child{border:none}
+    .il{color:var(--s)}
+    .iv{color:var(--t);font-weight:500}
+    .ma{display:flex;justify-content:flex-end;gap:10px}
+    .btn{padding:10px 18px;border-radius:12px;border:none;font:600 14px var(--f);cursor:pointer}
+    .btn.sec{background:var(--bd);color:var(--t)}
+    .btn.dng{background:var(--rd);color:#FFF}
+    .btn.pri{background:var(--bl);color:#FFF}
+    .tst{position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--bd);color:var(--t);padding:10px 18px;border-radius:999px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.7);opacity:0;pointer-events:none;transition:.2s;z-index:80;white-space:nowrap}
+    .tst.show{opacity:1;transform:translateX(-50%) translateY(0)}
   </style>
 </head>
 <body>
   <div class="app">
-    <main id="homeView" class="view">
-      <header class="h-head">
-        <button id="sortDropdownBtn" class="title-btn" type="button" aria-label="Filter dan Urutkan">
+    <main id="hv" class="v">
+      <header class="hh">
+        <button id="sdb" class="tb" type="button" aria-label="Filter dan Urutkan">
           <span>Catatan</span>
           <svg viewBox="0 0 16 16"><path d="M3.5 6L8 11L12.5 6H3.5Z"/></svg>
         </button>
-        <div class="sel-head">
-          <div class="sel-l">
-            <button id="exitSelectionBtn" class="ico-btn" type="button" aria-label="Batal">
+        <div class="sh">
+          <div class="sl">
+            <button id="esb" class="ib" type="button" aria-label="Batal">
               <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
-            <span id="selectionCountText" class="sel-cnt">0 dipilih</span>
+            <span id="sct" class="sc">0 dipilih</span>
           </div>
-          <button id="selectAllBtn" class="sel-all" type="button">Pilih Semua</button>
+          <button id="sab" class="sa" type="button">Pilih Semua</button>
         </div>
-        <div class="srch-box">
+        <div class="sb">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.35" y2="16.35"/></svg>
-          <input type="search" id="searchInput" class="srch-in" placeholder="Cari" autocomplete="off" spellcheck="false">
-          <button id="clearSearchBtn" class="clr-btn" type="button" aria-label="Hapus">✕</button>
+          <input type="search" id="si" class="si" placeholder="Cari" autocomplete="off" spellcheck="false">
+          <button id="csb" class="cb" type="button" aria-label="Hapus">✕</button>
         </div>
       </header>
-
-      <section id="notesList" class="n-list" aria-live="polite"></section>
-
-      <div class="sel-bar">
-        <button id="bulkExportPdfBtn" class="blk-btn" type="button" disabled>
+      <section id="nl" class="nl" aria-live="polite"></section>
+      <div class="sbar">
+        <button id="bep" class="bb" type="button" disabled>
           <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
           <span>Simpan PDF</span>
         </button>
-        <button id="bulkDeleteBtn" class="blk-btn dng" type="button" disabled>
+        <button id="bdb" class="bb dng" type="button" disabled>
           <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
           <span>Hapus</span>
         </button>
       </div>
-
-      <button id="addNoteFab" class="fab" type="button" aria-label="Catatan baru">
+      <button id="fab" class="fab" type="button" aria-label="Catatan baru">
         <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
     </main>
 
-    <section id="editorView" class="view hidden" aria-hidden="true">
-      <header class="e-head">
-        <div class="e-l">
-          <button id="backBtn" class="ico-btn" type="button" aria-label="Kembali">
+    <section id="ev" class="v hide" aria-hidden="true">
+      <header class="eh">
+        <div class="el">
+          <button id="bbk" class="ib" type="button" aria-label="Kembali">
             <svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           </button>
-          <span class="e-htit">Catatan</span>
+          <span class="eht">Catatan</span>
         </div>
-        <div class="e-act">
-          <button id="undoBtn" class="ico-btn" type="button" aria-label="Undo" disabled>
+        <div class="ea">
+          <button id="ub" class="ib" type="button" aria-label="Undo" disabled>
             <svg viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
           </button>
-          <button id="redoBtn" class="ico-btn" type="button" aria-label="Redo" disabled>
+          <button id="rb" class="ib" type="button" aria-label="Redo" disabled>
             <svg viewBox="0 0 24 24"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
           </button>
-          <button id="moreMenuBtn" class="ico-btn" type="button" aria-label="Opsi">
+          <button id="mmb" class="ib" type="button" aria-label="Opsi">
             <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></svg>
           </button>
         </div>
       </header>
-      <div id="editorScrollArea" class="e-scroll">
-        <textarea id="noteTitleInput" class="t-in" rows="1" placeholder="Judul" spellcheck="false"></textarea>
-        <textarea id="noteContentInput" class="c-in" placeholder="Catat sesuatu" spellcheck="false"></textarea>
+      <div id="esa" class="es">
+        <textarea id="nti" class="ti" rows="1" placeholder="Judul" spellcheck="false"></textarea>
+        <textarea id="nci" class="ci" placeholder="Catat sesuatu" spellcheck="false"></textarea>
       </div>
     </section>
   </div>
 
-  <div id="popoverBackdrop" class="bdrop"></div>
-
-  <div id="sortMenu" class="menu" role="menu">
-    <button id="menuEnterSelectBtn" class="m-item" type="button"><span>Pilih catatan</span></button>
-    <button class="m-item" type="button" data-sort="updatedDesc"><span>Terakhir diperbarui</span><span id="check-updatedDesc">✓</span></button>
-    <button class="m-item" type="button" data-sort="createdDesc"><span>Tanggal dibuat</span><span id="check-createdDesc"></span></button>
-    <button class="m-item" type="button" data-sort="titleAsc"><span>Judul (A - Z)</span><span id="check-titleAsc"></span></button>
+  <div id="pbd" class="bd"></div>
+  <div id="smn" class="mn" role="menu">
+    <button id="mes" class="mi" type="button"><span>Pilih catatan</span></button>
+    <button class="mi" type="button" data-s="updatedDesc"><span>Terakhir diperbarui</span><span id="c-updatedDesc">✓</span></button>
+    <button class="mi" type="button" data-s="createdDesc"><span>Tanggal dibuat</span><span id="c-createdDesc"></span></button>
+    <button class="mi" type="button" data-s="titleAsc"><span>Judul (A - Z)</span><span id="c-titleAsc"></span></button>
+  </div>
+  <div id="emn" class="mn" role="menu">
+    <button id="mep" class="mi" type="button"><span>Simpan sebagai PDF</span></button>
+    <button id="mcp" class="mi" type="button"><span>Salin seluruh isi</span></button>
+    <button id="mif" class="mi" type="button"><span>Informasi catatan</span></button>
+    <button id="mdl" class="mi dng" type="button"><span>Hapus catatan</span></button>
   </div>
 
-  <div id="editorMoreMenu" class="menu" role="menu">
-    <button id="menuExportPdfBtn" class="m-item" type="button"><span>Simpan sebagai PDF</span></button>
-    <button id="menuCopyBtn" class="m-item" type="button"><span>Salin seluruh isi</span></button>
-    <button id="menuInfoBtn" class="m-item" type="button"><span>Informasi catatan</span></button>
-    <button id="menuDeleteBtn" class="m-item dng" type="button"><span>Hapus catatan</span></button>
-  </div>
-
-  <div id="deleteModal" class="mod-ov" role="dialog" aria-modal="true">
-    <div class="mod-card">
-      <div id="deleteModalTitle" class="mod-tit">Hapus catatan?</div>
-      <div id="deleteModalBody" class="mod-body">Catatan ini akan dihapus secara permanen dari penyimpanan perangkat Anda dan tidak dapat dikembalikan.</div>
-      <div class="mod-act">
-        <button id="cancelDeleteBtn" class="m-btn sec" type="button">Batal</button>
-        <button id="confirmDeleteBtn" class="m-btn dng" type="button">Hapus</button>
+  <div id="dmo" class="mo" role="dialog" aria-modal="true">
+    <div class="mc">
+      <div id="dmt" class="mt">Hapus catatan?</div>
+      <div id="dmb" class="mb">Catatan ini akan dihapus secara permanen dari penyimpanan perangkat Anda dan tidak dapat dikembalikan.</div>
+      <div class="ma">
+        <button id="cdb" class="btn sec" type="button">Batal</button>
+        <button id="okd" class="btn dng" type="button">Hapus</button>
       </div>
     </div>
   </div>
-
-  <div id="infoModal" class="mod-ov" role="dialog" aria-modal="true">
-    <div class="mod-card">
-      <div class="mod-tit">Informasi Catatan</div>
-      <div class="mod-body">
-        <div class="i-row"><span class="i-lbl">Dibuat pada</span><span id="infoCreatedAt" class="i-val">-</span></div>
-        <div class="i-row"><span class="i-lbl">Diperbarui</span><span id="infoUpdatedAt" class="i-val">-</span></div>
-        <div class="i-row"><span class="i-lbl">Jumlah karakter</span><span id="infoCharCount" class="i-val">0</span></div>
+  <div id="imo" class="mo" role="dialog" aria-modal="true">
+    <div class="mc">
+      <div class="mt">Informasi Catatan</div>
+      <div class="mb">
+        <div class="ir"><span class="il">Dibuat pada</span><span id="ica" class="iv">-</span></div>
+        <div class="ir"><span class="il">Diperbarui</span><span id="iua" class="iv">-</span></div>
+        <div class="ir"><span class="il">Jumlah karakter</span><span id="icc" class="iv">0</span></div>
       </div>
-      <div class="mod-act"><button id="closeInfoBtn" class="m-btn pri" type="button">Tutup</button></div>
+      <div class="ma"><button id="cib" class="btn pri" type="button">Tutup</button></div>
     </div>
   </div>
-
-  <div id="toast" class="toast" role="status"></div>
+  <div id="tst" class="tst" role="status"></div>
 
   <script>
-    const DB_NAME = 'CatatanOfflineDB', STORE = 'notes';
-    const $ = id => document.getElementById(id);
-    const pad = n => String(n).padStart(2, '0');
+    const $ = id => document.getElementById(id), p2 = n => (n < 10 ? '0' : '') + n;
+    let db, notes = [], act = null, sort = 'updatedDesc', qry = '', sTmr, hTmr, tTmr, sMode = 0, sIds = new Set(), bDel = 0, uStk = [], rStk = [];
 
-    let db = null, notes = [], active = null, sortBy = 'updatedDesc', query = '';
-    let saveTmr = null, histTmr = null, toastTmr = null;
-    let selMode = false, selIds = new Set(), bulkDel = false;
-    let undoStk = [], redoStk = [];
-
-    // IndexedDB Helper
-    const dbTx = (mode, fn) => new Promise((res, rej) => {
-      if (!db) return rej('DB belum siap');
-      const req = fn(db.transaction(STORE, mode).objectStore(STORE));
-      req.onsuccess = () => res(req.result);
-      req.onerror = () => rej(req.error);
+    const tx = (m, fn) => new Promise((res, rej) => {
+      if (!db) return rej();
+      const r = fn(db.transaction('notes', m).objectStore('notes'));
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     });
 
-    const initDB = () => new Promise((res, rej) => {
-      const req = indexedDB.open(DB_NAME, 1);
-      req.onupgradeneeded = e => {
-        const d = e.target.result;
-        if (!d.objectStoreNames.contains(STORE)) {
-          const s = d.createObjectStore(STORE, { keyPath: 'id' });
-          s.createIndex('updatedAt', 'updatedAt');
-          s.createIndex('createdAt', 'createdAt');
-        }
-      };
-      req.onsuccess = e => res(db = e.target.result);
-      req.onerror = e => rej(e.target.error);
-    });
+    const fCard = ts => { const d = new Date(ts); return `${p2(d.getMonth() + 1)}/${p2(d.getDate())}`; };
+    const fFull = ts => { const d = new Date(ts); return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+    const toast = m => { $('tst').textContent = m; $('tst').classList.add('show'); clearTimeout(tTmr); tTmr = setTimeout(() => $('tst').classList.remove('show'), 2200); };
 
-    // Utilitas Format & UI
-    const genId = () => crypto?.randomUUID ? crypto.randomUUID() : `note_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-    const fmtCardDate = ts => { const d = new Date(ts); return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}`; };
-    const fmtFullDate = ts => {
-      const d = new Date(ts);
-      return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    };
-
-    const showToast = msg => {
-      $('toast').textContent = msg;
-      $('toast').classList.add('show');
-      clearTimeout(toastTmr);
-      toastTmr = setTimeout(() => $('toast').classList.remove('show'), 2200);
-    };
-
-    // Daftar Catatan & Multi-Select
-    function renderList() {
-      const q = query.trim().toLowerCase();
-      const filtered = notes
+    // Render daftar menggunakan DocumentFragment & Delegasi Event
+    function render() {
+      const q = qry.trim().toLowerCase(), nl = $('nl'), frag = document.createDocumentFragment();
+      const list = notes
         .filter(n => !q || (n.title || '').toLowerCase().includes(q) || (n.content || '').toLowerCase().includes(q))
-        .sort((a, b) => sortBy === 'createdDesc' ? b.createdAt - a.createdAt
-          : sortBy === 'titleAsc' ? (a.title || 'Tanpa Judul').localeCompare(b.title || 'Tanpa Judul')
-          : b.updatedAt - a.updatedAt);
+        .sort((a, b) => sort === 'createdDesc' ? b.createdAt - a.createdAt : sort === 'titleAsc' ? (a.title || 'Tanpa Judul').localeCompare(b.title || 'Tanpa Judul') : b.updatedAt - a.updatedAt);
 
-      const listEl = $('notesList');
-      listEl.innerHTML = '';
-
-      if (!filtered.length) {
-        const empty = document.createElement('div');
-        empty.className = 'empty';
-        empty.textContent = q
-          ? 'Tidak ada catatan yang cocok dengan pencarian.'
-          : 'Belum ada catatan.\nKetuk tombol + di pojok kanan bawah untuk mulai menulis.';
-        listEl.appendChild(empty);
+      if (!list.length) {
+        const e = document.createElement('div');
+        e.className = 'emp';
+        e.textContent = q ? 'Tidak ada catatan yang cocok dengan pencarian.' : 'Belum ada catatan.\nKetuk tombol + di pojok kanan bawah untuk mulai menulis.';
+        nl.replaceChildren(e);
         return;
       }
 
-      filtered.forEach(note => {
-        const card = document.createElement('article');
-        card.className = `n-card${selIds.has(note.id) ? ' sel' : ''}`;
-        card.setAttribute('role', 'button');
-        card.tabIndex = 0;
-
-        const snippet = (note.content || '').replace(/\s+/g, ' ').trim();
-        card.innerHTML = `
-          <div class="n-body">
-            <div class="n-tit"></div>
-            <div class="n-meta"></div>
-          </div>
-          <div class="n-chk"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
-        `;
-        card.querySelector('.n-tit').textContent = note.title?.trim() || 'Tanpa Judul';
-        card.querySelector('.n-meta').textContent = `${fmtCardDate(note.updatedAt)} • ${snippet || 'Tidak ada teks tambahan'}`;
-
-        let pressTmr = null, longPressed = false;
-        card.addEventListener('pointerdown', e => {
-          if (e.button !== 0 && e.pointerType === 'mouse') return;
-          longPressed = false;
-          pressTmr = setTimeout(() => {
-            longPressed = true;
-            selMode ? toggleSelect(note.id) : enterSelMode(note.id);
-          }, 420);
-        });
-        ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => card.addEventListener(ev, () => clearTimeout(pressTmr)));
-
-        const activate = () => selMode ? toggleSelect(note.id) : openEditor(note.id);
-        card.addEventListener('click', () => !longPressed && activate());
-        card.addEventListener('keydown', e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), activate()));
-        listEl.appendChild(card);
-      });
+      for (const n of list) {
+        const c = document.createElement('article'), b = document.createElement('div'), t = document.createElement('div'), m = document.createElement('div'), k = document.createElement('div');
+        c.className = 'nc' + (sIds.has(n.id) ? ' sel' : '');
+        c.dataset.id = n.id; c.tabIndex = 0; c.setAttribute('role', 'button');
+        b.className = 'nb'; t.className = 'nt'; m.className = 'nm'; k.className = 'nk';
+        t.textContent = n.title?.trim() || 'Tanpa Judul';
+        m.textContent = `${fCard(n.updatedAt)} • ${(n.content || '').replace(/\s+/g, ' ').trim() || 'Tidak ada teks tambahan'}`;
+        k.innerHTML = '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>';
+        b.append(t, m); c.append(b, k); frag.append(c);
+      }
+      nl.replaceChildren(frag);
     }
 
-    function updateSelUI() {
-      const c = selIds.size;
-      $('selectionCountText').textContent = `${c} dipilih`;
-      $('bulkExportPdfBtn').disabled = $('bulkDeleteBtn').disabled = c === 0;
-      $('selectAllBtn').textContent = notes.length > 0 && c === notes.length ? 'Batal Semua' : 'Pilih Semua';
-    }
-
-    function enterSelMode(id = null) {
-      closeMenus();
-      selMode = true;
-      selIds.clear();
-      if (id) selIds.add(id);
-      $('homeView').classList.add('sel-mode');
-      updateSelUI();
-      renderList();
-    }
-
-    function exitSelMode() {
-      selMode = false;
-      selIds.clear();
-      $('homeView').classList.remove('sel-mode');
-      renderList();
-    }
-
-    function toggleSelect(id) {
-      selIds.has(id) ? selIds.delete(id) : selIds.add(id);
-      updateSelUI();
-      renderList();
-    }
-
-    // Editor, Auto-Save & Undo/Redo
-    const resizeTitle = () => {
-      const el = $('noteTitleInput');
-      el.style.height = 'auto';
-      el.style.height = el.scrollHeight + 'px';
+    const syncSel = () => {
+      const c = sIds.size;
+      $('sct').textContent = `${c} dipilih`;
+      $('bep').disabled = $('bdb').disabled = !c;
+      $('sab').textContent = notes.length && c === notes.length ? 'Batal Semua' : 'Pilih Semua';
     };
 
-    const syncUndoUI = () => {
-      $('undoBtn').disabled = undoStk.length <= 1;
-      $('redoBtn').disabled = redoStk.length === 0;
+    const enterSel = id => { closeM(); sMode = 1; sIds.clear(); if (id) sIds.add(id); $('hv').classList.add('sm'); syncSel(); render(); };
+    const exitSel = () => { sMode = 0; sIds.clear(); $('hv').classList.remove('sm'); render(); };
+    const togSel = id => { sIds.has(id) ? sIds.delete(id) : sIds.add(id); syncSel(); render(); };
+
+    // Delegasi event untuk semua kartu catatan
+    let pTmr, lPress;
+    $('nl').addEventListener('pointerdown', e => {
+      const c = e.target.closest('.nc');
+      if (!c || (e.button !== 0 && e.pointerType === 'mouse')) return;
+      lPress = 0;
+      pTmr = setTimeout(() => { lPress = 1; sMode ? togSel(c.dataset.id) : enterSel(c.dataset.id); }, 420);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('nl').addEventListener(ev, () => clearTimeout(pTmr)));
+    $('nl').addEventListener('click', e => { const c = e.target.closest('.nc'); if (c && !lPress) sMode ? togSel(c.dataset.id) : openEd(c.dataset.id); });
+    $('nl').addEventListener('keydown', e => { const c = e.target.closest('.nc'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sMode ? togSel(c.dataset.id) : openEd(c.dataset.id); } });
+
+    // Editor & Riwayat Undo/Redo
+    const rTitle = () => { const el = $('nti'); el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; };
+    const syncUR = () => { $('ub').disabled = uStk.length <= 1; $('rb').disabled = !rStk.length; };
+    const pushH = (t, c) => {
+      const l = uStk[uStk.length - 1];
+      if (l && l.t === t && l.c === c) return;
+      uStk.push({ t, c }); if (uStk.length > 100) uStk.shift(); rStk = []; syncUR();
+    };
+    const applyH = (f, to, keep) => {
+      if (f.length <= (keep ? 1 : 0)) return;
+      to.push(f.pop());
+      const s = keep ? f[f.length - 1] : to[to.length - 1];
+      $('nti').value = s.t; $('nci').value = s.c; rTitle(); syncUR();
+      clearTimeout(sTmr); sTmr = setTimeout(saveNote, 250);
     };
 
-    function pushHistory(title, content) {
-      const last = undoStk[undoStk.length - 1];
-      if (last && last.title === title && last.content === content) return;
-      undoStk.push({ title, content });
-      if (undoStk.length > 100) undoStk.shift();
-      redoStk = [];
-      syncUndoUI();
+    async function saveNote() {
+      if (!act) return;
+      const t = $('nti').value, c = $('nci').value;
+      if ((!t.trim() && !c.trim() && !act.sv) || (t === act.title && c === act.content && act.sv)) return;
+      Object.assign(act, { title: t, content: c, updatedAt: Date.now(), sv: 1 });
+      const rec = { id: act.id, title: t, content: c, createdAt: act.createdAt, updatedAt: act.updatedAt };
+      await tx('readwrite', s => s.put(rec));
+      const i = notes.findIndex(n => n.id === act.id);
+      i >= 0 ? (notes[i] = rec) : notes.push(rec);
     }
 
-    function applyHistory(fromStk, toStk, keepCurrent) {
-      if (fromStk.length <= (keepCurrent ? 1 : 0)) return;
-      toStk.push(fromStk.pop());
-      const state = keepCurrent ? fromStk[fromStk.length - 1] : toStk[toStk.length - 1];
-      $('noteTitleInput').value = state.title;
-      $('noteContentInput').value = state.content;
-      resizeTitle();
-      syncUndoUI();
-      clearTimeout(saveTmr);
-      saveTmr = setTimeout(persistNote, 250);
-    }
-
-    async function persistNote() {
-      if (!active) return;
-      const t = $('noteTitleInput').value, c = $('noteContentInput').value;
-      if (!t.trim() && !c.trim() && !active.saved) return;
-      if (t === active.title && c === active.content && active.saved) return;
-
-      Object.assign(active, { title: t, content: c, updatedAt: Date.now(), saved: true });
-      const rec = { id: active.id, title: t, content: c, createdAt: active.createdAt, updatedAt: active.updatedAt };
-      await dbTx('readwrite', s => s.put(rec));
-
-      const idx = notes.findIndex(n => n.id === active.id);
-      idx >= 0 ? (notes[idx] = rec) : notes.push(rec);
-    }
-
-    function onEditorInput() {
-      resizeTitle();
-      clearTimeout(saveTmr);
-      saveTmr = setTimeout(persistNote, 250);
-      clearTimeout(histTmr);
-      histTmr = setTimeout(() => pushHistory($('noteTitleInput').value, $('noteContentInput').value), 300);
-    }
-
-    function openEditor(id = null) {
-      closeMenus();
+    function openEd(id = null) {
+      closeM();
       if (id) {
-        const found = notes.find(n => n.id === id);
-        if (!found) return;
-        active = { ...found, saved: true };
+        const f = notes.find(n => n.id === id); if (!f) return;
+        act = { ...f, sv: 1 };
       } else {
         const now = Date.now();
-        active = { id: genId(), title: '', content: '', createdAt: now, updatedAt: now, saved: false };
+        act = { id: crypto?.randomUUID ? crypto.randomUUID() : `n_${now}_${Math.random().toString(36).slice(2, 8)}`, title: '', content: '', createdAt: now, updatedAt: now, sv: 0 };
       }
+      $('nti').value = act.title; $('nci').value = act.content;
+      uStk = [{ t: act.title, c: act.content }]; rStk = []; syncUR();
+      $('hv').classList.add('hide'); $('hv').setAttribute('aria-hidden', 'true');
+      $('ev').classList.remove('hide'); $('ev').setAttribute('aria-hidden', 'false');
+      $('esa').scrollTop = 0;
+      requestAnimationFrame(() => { rTitle(); if (!id) { $('nci').focus({ preventScroll: true }); $('esa').scrollTop = 0; } });
+    }
 
-      $('noteTitleInput').value = active.title;
-      $('noteContentInput').value = active.content;
-      undoStk = [{ title: active.title, content: active.content }];
-      redoStk = [];
-      syncUndoUI();
+    async function closeEd() {
+      closeM(); clearTimeout(sTmr); clearTimeout(hTmr);
+      if (act) await saveNote();
+      act = null; await loadNotes();
+      $('ev').classList.add('hide'); $('ev').setAttribute('aria-hidden', 'true');
+      $('hv').classList.remove('hide'); $('hv').setAttribute('aria-hidden', 'false');
+    }
 
-      $('homeView').classList.add('hidden');
-      $('homeView').setAttribute('aria-hidden', 'true');
-      $('editorView').classList.remove('hidden');
-      $('editorView').setAttribute('aria-hidden', 'false');
-      $('editorScrollArea').scrollTop = 0;
+    const closeM = () => { $('smn').classList.remove('open'); $('sdb').classList.remove('open'); $('emn').classList.remove('open'); $('pbd').classList.remove('open'); };
+    const togM = (m, b) => { const o = m.classList.contains('open'); closeM(); if (!o) { m.classList.add('open'); $('pbd').classList.add('open'); b?.classList.add('open'); } };
 
-      requestAnimationFrame(() => {
-        resizeTitle();
-        if (!id) {
-          $('noteContentInput').focus({ preventScroll: true });
-          $('editorScrollArea').scrollTop = 0;
+    // Generator PDF murni dengan dukungan teks Latin, simbol & emoji
+    function exportPDF(items) {
+      if (!items?.length) return toast('Tidak ada catatan yang dipilih');
+      const WIN = { '€':0x80,'‚':0x82,'ƒ':0x83,'„':0x84,'…':0x85,'†':0x86,'‡':0x87,'ˆ':0x88,'‰':0x89,'Š':0x8A,'‹':0x8B,'Œ':0x8C,'Ž':0x8E,'‘':0x91,'’':0x92,'“':0x93,'”':0x94,'•':0x95,'–':0x96,'—':0x97,'˜':0x98,'™':0x99,'š':0x9A,'›':0x9B,'œ':0x9C,'ž':0x9E,'Ÿ':0x9F };
+      const WINW = { 0x80:556,0x82:222,0x83:556,0x84:333,0x85:1e3,0x86:556,0x87:556,0x88:333,0x89:1e3,0x8A:667,0x8B:333,0x8C:1e3,0x8E:611,0x91:222,0x92:222,0x93:333,0x94:333,0x95:350,0x96:556,0x97:1e3,0x98:333,0x99:1e3,0x9A:500,0x9B:333,0x9C:944,0x9E:500,0x9F:667 };
+      const WRE = new RegExp('[' + Object.keys(WIN).join('') + ']', 'g');
+      const ESEQ = /\p{Regional_Indicator}{2}|[0-9#*]️?⃣|\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?(?:‍\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?)*/gu;
+      const GEMO = /\p{Extended_Pictographic}|\p{Regional_Indicator}|⃣/u;
+      const EF = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji"', SF = '"Segoe UI Symbol","Apple Symbols","Noto Sans Symbols","DejaVu Sans"';
+      const IH = 96, IB = 74, IP = 8, IE = 64, isImg = c => c >= '' && c <= '', isWin = c => c >= '' && c <= '';
+      const iMap = new Map(), iList = [], mc = document.createElement('canvas').getContext('2d');
+
+      const iTok = cl => {
+        let ph = iMap.get(cl);
+        if (!ph) {
+          const font = GEMO.test(cl) ? `56px ${EF},${SF},sans-serif` : `${IE}px ${SF},system-ui,${EF},sans-serif`;
+          mc.font = font; ph = String.fromCharCode(0xE000 + iList.length); iMap.set(cl, ph);
+          iList.push({ cl, font, W: Math.ceil(mc.measureText(cl).width || 40) + IP * 2 });
         }
-      });
-    }
+        return ph;
+      };
 
-    async function closeEditor() {
-      closeMenus();
-      clearTimeout(saveTmr);
-      clearTimeout(histTmr);
-      if (active) await persistNote();
-      active = null;
-      await refreshNotes();
+      const norm = s => s.replace(/[-]/g, '').replace(/[ -   　]/g, ' ').replace(WRE, m => String.fromCharCode(0xF000 + WIN[m]))
+        .replace(ESEQ, m => (m.codePointAt(0) > 0xFF || /^[0-9#*]/.test(m)) ? iTok(m) : m).replace(/[​-]/g, '')
+        .replace(/[^\x00-\xFF-]\p{M}*/gu, m => iTok(m)).replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF--]/g, '');
 
-      $('editorView').classList.add('hidden');
-      $('editorView').setAttribute('aria-hidden', 'true');
-      $('homeView').classList.remove('hidden');
-      $('homeView').setAttribute('aria-hidden', 'false');
-    }
-
-    // Menu, Ekspor PDF, Salin & Modal
-    function closeMenus() {
-      $('sortMenu').classList.remove('open');
-      $('sortDropdownBtn').classList.remove('open');
-      $('editorMoreMenu').classList.remove('open');
-      $('popoverBackdrop').classList.remove('open');
-    }
-
-    function toggleMenu(menuEl, btnEl = null) {
-      const isOpen = menuEl.classList.contains('open');
-      closeMenus();
-      if (!isOpen) {
-        menuEl.classList.add('open');
-        $('popoverBackdrop').classList.add('open');
-        btnEl?.classList.add('open');
-      }
-    }
-
-    function downloadPDF(items) {
-      if (!items?.length) return showToast('Tidak ada catatan yang dipilih');
-
-      const norm = str => str
-        .replace(/[\u2022\u2023\u25E6\u2043\u2219\u25CF\u25CB\u25AA\u25AB\u2013\u2014]/g, '-')
-        .replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, '...')
-        .replace(/[\u2192\u2794\u27A1]/g, '->').replace(/\u2190/g, '<-')
-        .replace(/[\u2713\u2714\u2705]/g, '[v]').replace(/[\u2715\u2716\u2717\u274C]/g, '[x]')
-        .replace(/[\uFE0E\uFE0F\u200D]|[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu, '')
-        .replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g, '');
+      const HEX = Array.from({ length: 256 }, (_, i) => (i < 16 ? '0' : '') + i.toString(16));
+      const imgHex = t => {
+        const cv = Object.assign(document.createElement('canvas'), { width: t.W, height: IH }), cx = cv.getContext('2d');
+        cx.fillStyle = '#fff'; cx.fillRect(0, 0, t.W, IH); cx.fillStyle = '#000'; cx.font = t.font; cx.textAlign = 'center'; cx.fillText(t.cl, t.W / 2, IB);
+        const d = cx.getImageData(0, 0, t.W, IH).data, out = [];
+        for (let i = 0; i < d.length; i += 4) out.push(HEX[d[i]], HEX[d[i + 1]], HEX[d[i + 2]]);
+        return out.join('') + '>';
+      };
 
       const esc = s => s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+      const HW = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+      const chW = (ch, sz, b) => isImg(ch) ? sz * iList[ch.charCodeAt(0) - 0xE000].W / IE : (isWin(ch) ? WINW[ch.charCodeAt(0) - 0xF000] : (ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) <= 126 ? HW[ch.charCodeAt(0) - 32] : 556)) * sz / 1e3 * (b ? 1.08 : 1);
 
-      const wrap = (txt, max) => {
-        const out = [];
+      const wrap = (txt, sz, b, mw) => {
+        const out = [], tw = s => [...s].reduce((a, c) => a + chW(c, sz, b), 0);
         norm(txt).split(/\r?\n/).forEach(p => {
-          const t = p.trim();
-          if (!t) return out.push('');
-          let line = '';
+          const t = p.trim(); if (!t) return out.push('');
+          let ln = '';
           t.split(/\s+/).forEach(w => {
-            if (w.length > max) {
-              if (line) { out.push(line); line = ''; }
-              for (let i = 0; i < w.length; i += max) out.push(w.slice(i, i + max));
-            } else if ((line ? line.length + 1 : 0) + w.length <= max) {
-              line += (line ? ' ' : '') + w;
-            } else {
-              out.push(line);
-              line = w;
-            }
+            if (tw(w) > mw) {
+              if (ln) { out.push(ln); ln = ''; }
+              let pt = '';
+              for (const c of w) { if (tw(pt + c) > mw) { out.push(pt); pt = ''; } pt += c; }
+              ln = pt;
+            } else if (tw(ln ? ln + ' ' + w : w) <= mw) ln += (ln ? ' ' : '') + w;
+            else { out.push(ln); ln = w; }
           });
-          if (line) out.push(line);
+          if (ln) out.push(ln);
         });
         return out;
       };
 
-      const pages = [];
-      let stream = [], y = 780;
-      const newPage = () => { if (stream.length) pages.push(stream.join('\n')); stream = []; y = 780; };
+      const pages = []; let st = [], y = 780;
+      const np = () => { if (st.length) pages.push(st.join('\n')); st = []; y = 780; };
+      const emit = (l, yy, sz, b) => {
+        let x = 50, rx = 50, run = '';
+        const fl = () => { if (run) st.push(`BT /${b ? 'F2' : 'F1'} ${sz} Tf ${rx.toFixed(2)} ${yy} Td (${esc(run)}) Tj ET`); run = ''; };
+        for (const c of l) {
+          if (isImg(c)) { fl(); const i = c.charCodeAt(0) - 0xE000, k = sz / IE; st.push(`q ${(iList[i].W * k).toFixed(2)} 0 0 ${(IH * k).toFixed(2)} ${x.toFixed(2)} ${(yy - (IH - IB) * k).toFixed(2)} cm /Im${i} Do Q`); }
+          else { if (!run) rx = x; run += isWin(c) ? String.fromCharCode(c.charCodeAt(0) - 0xF000) : c; }
+          x += chW(c, sz, b);
+        }
+        fl();
+      };
 
       items.forEach((it, idx) => {
-        if (idx > 0) y < 140 ? newPage() : (y -= 22);
-        wrap((it.title || '').trim() || 'Tanpa Judul', 44).forEach(l => {
-          if (y < 55) newPage();
-          stream.push(`BT /F2 18 Tf 50 ${y} Td (${esc(l)}) Tj ET`);
-          y -= 24;
-        });
-        if (y < 55) newPage();
-        y -= 2;
-        stream.push(`BT /F1 10 Tf 0.45 0.45 0.45 rg 50 ${y} Td (Diperbarui: ${esc(fmtFullDate(it.updatedAt || Date.now()))}) Tj 0 0 0 rg ET`);
-        y -= 16;
-        stream.push(`0.82 0.82 0.82 RG 0.7 w 50 ${y} m 545 ${y} l S 0 0 0 RG`);
-        y -= 24;
-        wrap((it.content || '').trim(), 70).forEach(l => {
-          if (y < 55) newPage();
-          if (!l) y -= 14;
-          else { stream.push(`BT /F1 12 Tf 50 ${y} Td (${esc(l)}) Tj ET`); y -= 18; }
-        });
+        if (idx > 0) y < 140 ? np() : (y -= 22);
+        wrap((it.title || '').trim() || 'Tanpa Judul', 18, 1, 495).forEach(l => { if (y < 55) np(); emit(l, y, 18, 1); y -= 24; });
+        if (y < 55) np(); y -= 2;
+        st.push(`BT /F1 10 Tf .45 .45 .45 rg 50 ${y} Td (Diperbarui: ${esc(fFull(it.updatedAt || Date.now()))}) Tj 0 0 0 rg ET`);
+        y -= 16; st.push(`.82 .82 .82 RG .7 w 50 ${y} m 545 ${y} l S 0 0 0 RG`); y -= 24;
+        wrap((it.content || '').trim(), 12, 0, 495).forEach(l => { if (y < 55) np(); if (!l) y -= 14; else { emit(l, y, 12, 0); y -= 18; } });
       });
-      if (stream.length) pages.push(stream.join('\n'));
+      if (st.length) pages.push(st.join('\n'));
 
-      const objs = [
-        '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj', '',
-        '3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj',
-        '4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj'
-      ];
-      const pageIds = [];
-      let oid = 5;
-      pages.forEach(st => {
-        const pid = oid++, cid = oid++;
-        pageIds.push(pid);
-        objs.push(`${pid} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${cid} 0 R >>\nendobj`);
-        objs.push(`${cid} 0 obj\n<< /Length ${st.length} >>\nstream\n${st}\nendstream\nendobj`);
-      });
-      objs[1] = `2 0 obj\n<< /Type /Pages /Kids [${pageIds.map(i => `${i} 0 R`).join(' ')}] /Count ${pageIds.length} >>\nendobj`;
+      const ib = 5 + pages.length * 2, xo = iList.length ? `/XObject << ${iList.map((_, i) => `/Im${i} ${ib + i} 0 R`).join(' ')} >>` : '';
+      const objs = ['1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj', '', '3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj', '4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj'];
+      const pids = []; let oid = 5;
+      pages.forEach(s => { const p = oid++, c = oid++; pids.push(p); objs.push(`${p} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> ${xo} >> /Contents ${c} 0 R >>\nendobj`, `${c} 0 obj\n<< /Length ${s.length} >>\nstream\n${s}\nendstream\nendobj`); });
+      iList.forEach((t, i) => { const h = imgHex(t); objs.push(`${ib + i} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${t.W} /Height ${IH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length ${h.length} >>\nstream\n${h}\nendstream\nendobj`); });
+      objs[1] = `2 0 obj\n<< /Type /Pages /Kids [${pids.map(i => `${i} 0 R`).join(' ')}] /Count ${pids.length} >>\nendobj`;
 
-      let pdf = '%PDF-1.4\n';
-      const xref = [0];
-      objs.forEach(o => { xref.push(pdf.length); pdf += o + '\n'; });
-      const xStart = pdf.length;
-      pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` +
-        xref.slice(1).map(o => `${String(o).padStart(10, '0')} 00000 n \n`).join('') +
-        `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xStart}\n%%EOF`;
+      let pdf = '%PDF-1.4\n'; const xr = [0];
+      objs.forEach(o => { xr.push(pdf.length); pdf += o + '\n'; });
+      const xs = pdf.length;
+      pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + xr.slice(1).map(o => `${String(o).padStart(10, '0')} 00000 n \n`).join('') + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xs}\n%%EOF`;
 
-      const bytes = Uint8Array.from(pdf, c => c.charCodeAt(0) & 0xff);
-      const base = items.length === 1 ? ((items[0].title || '').trim() || 'Catatan') : `Catatan_Terpilih_${items.length}`;
-      const fname = (base.replace(/[^a-zA-Z0-9\s-_]/g, '').trim().replace(/\s+/g, '_').slice(0, 40) || 'Catatan') + '.pdf';
-
-      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-      const a = Object.assign(document.createElement('a'), { href: url, download: fname });
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast(`Tersimpan sebagai ${fname}`);
+      const fn = ((items.length === 1 ? (items[0].title || '').trim() || 'Catatan' : `Catatan_Terpilih_${items.length}`).replace(/[^a-zA-Z0-9\s-_]/g, '').trim().replace(/\s+/g, '_').slice(0, 40) || 'Catatan') + '.pdf';
+      const u = URL.createObjectURL(new Blob([Uint8Array.from(pdf, c => c.charCodeAt(0) & 0xff)], { type: 'application/pdf' }));
+      const a = Object.assign(document.createElement('a'), { href: u, download: fn });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 1500);
+      toast(`Tersimpan sebagai ${fn}`);
     }
 
-    function copyNote() {
-      closeMenus();
-      const t = $('noteTitleInput').value.trim(), c = $('noteContentInput').value.trim();
-      const full = t && c ? `${t}\n\n${c}` : (t || c);
-      if (!full) return showToast('Catatan masih kosong');
+    async function loadNotes() { notes = (await tx('readonly', s => s.getAll())) || []; render(); if (sMode) syncSel(); }
 
-      const ta = Object.assign(document.createElement('textarea'), { value: full });
-      ta.style.cssText = 'position:fixed;opacity:0';
-      document.body.appendChild(ta);
-      ta.select();
-      ta.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy')
-          ? showToast('Seluruh isi catatan disalin')
-          : navigator.clipboard?.writeText(full).then(() => showToast('Seluruh isi catatan disalin'));
-      } catch {
-        showToast('Gagal menyalin teks');
-      } finally {
-        ta.remove();
-      }
-    }
+    // Event Listeners
+    $('fab').onclick = () => openEd();
+    $('bbk').onclick = closeEd;
+    $('sdb').onclick = () => togM($('smn'), $('sdb'));
+    $('mmb').onclick = () => togM($('emn'));
+    $('pbd').onclick = closeM;
+    $('mes').onclick = () => enterSel();
+    $('esb').onclick = exitSel;
 
-    async function refreshNotes() {
-      notes = (await dbTx('readonly', s => s.getAll())) || [];
-      renderList();
-      if (selMode) updateSelUI();
-    }
-
-    // Event Bindings
-    $('addNoteFab').onclick = () => openEditor();
-    $('backBtn').onclick = closeEditor;
-    $('sortDropdownBtn').onclick = () => toggleMenu($('sortMenu'), $('sortDropdownBtn'));
-    $('moreMenuBtn').onclick = () => toggleMenu($('editorMoreMenu'));
-    $('popoverBackdrop').onclick = closeMenus;
-    $('menuEnterSelectBtn').onclick = () => enterSelMode();
-    $('exitSelectionBtn').onclick = exitSelMode;
-
-    $('searchInput').oninput = e => {
-      query = e.target.value;
-      $('clearSearchBtn').classList.toggle('vis', query.length > 0);
-      renderList();
-    };
-    $('clearSearchBtn').onclick = () => {
-      query = $('searchInput').value = '';
-      $('clearSearchBtn').classList.remove('vis');
-      renderList();
-      $('searchInput').focus();
+    $('si').oninput = e => { qry = e.target.value; $('csb').classList.toggle('vis', qry.length > 0); render(); };
+    $('csb').onclick = () => { qry = $('si').value = ''; $('csb').classList.remove('vis'); render(); $('si').focus(); };
+    $('sab').onclick = () => { sIds.size === notes.length ? sIds.clear() : notes.forEach(n => sIds.add(n.id)); syncSel(); render(); };
+    $('bep').onclick = () => { if (sIds.size) { exportPDF(notes.filter(n => sIds.has(n.id))); exitSel(); } };
+    $('bdb').onclick = () => {
+      if (!sIds.size) return; bDel = 1;
+      $('dmt').textContent = `Hapus ${sIds.size} catatan?`;
+      $('dmb').textContent = `${sIds.size} catatan yang dipilih akan dihapus secara permanen dari penyimpanan perangkat Anda dan tidak dapat dikembalikan.`;
+      $('dmo').classList.add('open');
     };
 
-    $('selectAllBtn').onclick = () => {
-      selIds.size === notes.length ? selIds.clear() : notes.forEach(n => selIds.add(n.id));
-      updateSelUI();
-      renderList();
-    };
-
-    $('bulkExportPdfBtn').onclick = () => {
-      if (!selIds.size) return;
-      downloadPDF(notes.filter(n => selIds.has(n.id)));
-      exitSelMode();
-    };
-
-    $('bulkDeleteBtn').onclick = () => {
-      if (!selIds.size) return;
-      bulkDel = true;
-      $('deleteModalTitle').textContent = `Hapus ${selIds.size} catatan?`;
-      $('deleteModalBody').textContent = `${selIds.size} catatan yang dipilih akan dihapus secara permanen dari penyimpanan perangkat Anda dan tidak dapat dikembalikan.`;
-      $('deleteModal').classList.add('open');
-    };
-
-    $('sortMenu').querySelectorAll('[data-sort]').forEach(btn => {
-      btn.onclick = () => {
-        sortBy = btn.dataset.sort;
-        ['updatedDesc', 'createdDesc', 'titleAsc'].forEach(k => $(`check-${k}`).textContent = sortBy === k ? '✓' : '');
-        closeMenus();
-        renderList();
-      };
+    $('smn').querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+      sort = b.dataset.s;
+      ['updatedDesc', 'createdDesc', 'titleAsc'].forEach(k => $(`c-${k}`).textContent = sort === k ? '✓' : '');
+      closeM(); render();
     });
 
-    $('undoBtn').onclick = () => applyHistory(undoStk, redoStk, true);
-    $('redoBtn').onclick = () => applyHistory(redoStk, undoStk, false);
-    $('noteTitleInput').oninput = $('noteContentInput').oninput = onEditorInput;
-    $('noteTitleInput').onkeydown = e => e.key === 'Enter' && (e.preventDefault(), $('noteContentInput').focus());
-
-    $('editorView').onkeydown = e => {
+    $('ub').onclick = () => applyH(uStk, rStk, 1);
+    $('rb').onclick = () => applyH(rStk, uStk, 0);
+    $('nti').oninput = $('nci').oninput = () => { rTitle(); clearTimeout(sTmr); sTmr = setTimeout(saveNote, 250); clearTimeout(hTmr); hTmr = setTimeout(() => pushH($('nti').value, $('nci').value), 300); };
+    $('nti').onkeydown = e => e.key === 'Enter' && (e.preventDefault(), $('nci').focus());
+    $('ev').onkeydown = e => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
-      if (k === 'z') { e.preventDefault(); e.shiftKey ? applyHistory(redoStk, undoStk, false) : applyHistory(undoStk, redoStk, true); }
-      else if (k === 'y') { e.preventDefault(); applyHistory(redoStk, undoStk, false); }
+      if (k === 'z') { e.preventDefault(); e.shiftKey ? applyH(rStk, uStk, 0) : applyH(uStk, rStk, 1); }
+      else if (k === 'y') { e.preventDefault(); applyH(rStk, uStk, 0); }
     };
 
-    $('menuExportPdfBtn').onclick = () => {
-      closeMenus();
-      const t = $('noteTitleInput').value.trim(), c = $('noteContentInput').value.trim();
-      if (!t && !c) return showToast('Catatan masih kosong untuk disimpan ke PDF');
-      downloadPDF([{ title: t, content: c, updatedAt: active?.updatedAt || Date.now() }]);
-    };
-    $('menuCopyBtn').onclick = copyNote;
-
-    $('menuInfoBtn').onclick = () => {
-      closeMenus();
-      if (!active) return;
-      $('infoCreatedAt').textContent = fmtFullDate(active.createdAt);
-      $('infoUpdatedAt').textContent = fmtFullDate(active.updatedAt);
-      $('infoCharCount').textContent = `${$('noteTitleInput').value.length + $('noteContentInput').value.length} karakter`;
-      $('infoModal').classList.add('open');
+    $('mep').onclick = () => {
+      closeM();
+      const t = $('nti').value.trim(), c = $('nci').value.trim();
+      if (!t && !c) return toast('Catatan masih kosong untuk disimpan ke PDF');
+      exportPDF([{ title: t, content: c, updatedAt: act?.updatedAt || Date.now() }]);
     };
 
-    $('menuDeleteBtn').onclick = () => {
-      closeMenus();
-      bulkDel = false;
-      $('deleteModalTitle').textContent = 'Hapus catatan?';
-      $('deleteModalBody').textContent = 'Catatan ini akan dihapus secara permanen dari penyimpanan perangkat Anda dan tidak dapat dikembalikan.';
-      $('deleteModal').classList.add('open');
-    };
-
-    $('cancelDeleteBtn').onclick = () => $('deleteModal').classList.remove('open');
-    $('closeInfoBtn').onclick = () => $('infoModal').classList.remove('open');
-
-    $('confirmDeleteBtn').onclick = async () => {
-      $('deleteModal').classList.remove('open');
-      if (bulkDel) {
-        const ids = [...selIds];
-        await Promise.all(ids.map(id => dbTx('readwrite', s => s.delete(id))));
-        bulkDel = false;
-        exitSelMode();
-        await refreshNotes();
-        return showToast(`${ids.length} catatan dihapus`);
+    $('mcp').onclick = async () => {
+      closeM();
+      const t = $('nti').value.trim(), c = $('nci').value.trim(), full = t && c ? `${t}\n\n${c}` : (t || c);
+      if (!full) return toast('Catatan masih kosong');
+      try { await navigator.clipboard.writeText(full); toast('Seluruh isi catatan disalin'); }
+      catch {
+        const ta = Object.assign(document.createElement('textarea'), { value: full });
+        ta.style.cssText = 'position:fixed;opacity:0'; document.body.append(ta); ta.select();
+        toast(document.execCommand('copy') ? 'Seluruh isi catatan disalin' : 'Gagal menyalin teks'); ta.remove();
       }
-      if (!active) return;
-      if (active.saved) await dbTx('readwrite', s => s.delete(active.id));
-      active = null;
-      await refreshNotes();
-      $('editorView').classList.add('hidden');
-      $('homeView').classList.remove('hidden');
-      showToast('Catatan dihapus');
     };
 
-    window.addEventListener('beforeunload', () => active && persistNote());
+    $('mif').onclick = () => {
+      closeM(); if (!act) return;
+      $('ica').textContent = fFull(act.createdAt); $('iua').textContent = fFull(act.updatedAt);
+      $('icc').textContent = `${$('nti').value.length + $('nci').value.length} karakter`;
+      $('imo').classList.add('open');
+    };
 
+    $('mdl').onclick = () => {
+      closeM(); bDel = 0;
+      $('dmt').textContent = 'Hapus catatan?';
+      $('dmb').textContent = 'Catatan ini akan dihapus secara permanen dari penyimpanan perangkat Anda dan tidak dapat dikembalikan.';
+      $('dmo').classList.add('open');
+    };
+
+    $('cdb').onclick = () => $('dmo').classList.remove('open');
+    $('cib').onclick = () => $('imo').classList.remove('open');
+
+    $('okd').onclick = async () => {
+      $('dmo').classList.remove('open');
+      if (bDel) {
+        const ids = [...sIds];
+        await Promise.all(ids.map(id => tx('readwrite', s => s.delete(id))));
+        bDel = 0; exitSel(); await loadNotes(); return toast(`${ids.length} catatan dihapus`);
+      }
+      if (!act) return;
+      if (act.sv) await tx('readwrite', s => s.delete(act.id));
+      act = null; await loadNotes();
+      $('ev').classList.add('hide'); $('hv').classList.remove('hide');
+      toast('Catatan dihapus');
+    };
+
+    window.addEventListener('beforeunload', () => act && saveNote());
     if (window.visualViewport) {
-      const syncVP = () => {
+      const svp = () => {
         const app = document.querySelector('.app');
-        app.style.height = `${visualViewport.height}px`;
-        app.style.top = `${visualViewport.offsetTop}px`;
+        app.style.height = `${visualViewport.height}px`; app.style.top = `${visualViewport.offsetTop}px`;
         window.scrollTo(0, 0);
-        if (!$('editorView').classList.contains('hidden') && $('noteContentInput').value.length < 150) {
-          $('editorScrollArea').scrollTop = 0;
-        }
+        if (!$('ev').classList.contains('hide') && $('nci').value.length < 150) $('esa').scrollTop = 0;
       };
-      visualViewport.addEventListener('resize', syncVP);
-      visualViewport.addEventListener('scroll', syncVP);
+      visualViewport.addEventListener('resize', svp); visualViewport.addEventListener('scroll', svp);
     }
 
-    window.addEventListener('DOMContentLoaded', async () => {
-      try { await initDB(); await refreshNotes(); }
-      catch { showToast('Gagal memuat penyimpanan lokal perangkat'); }
-    });
+    (async () => {
+      try {
+        db = await new Promise((res, rej) => {
+          const r = indexedDB.open('CatatanOfflineDB', 1);
+          r.onupgradeneeded = e => {
+            const d = e.target.result;
+            if (!d.objectStoreNames.contains('notes')) {
+              const s = d.createObjectStore('notes', { keyPath: 'id' });
+              s.createIndex('updatedAt', 'updatedAt'); s.createIndex('createdAt', 'createdAt');
+            }
+          };
+          r.onsuccess = e => res(e.target.result); r.onerror = e => rej(e.target.error);
+        });
+        await loadNotes();
+      } catch { toast('Gagal memuat penyimpanan lokal perangkat'); }
+    })();
   </script>
 </body>
 </html>
